@@ -74,6 +74,24 @@ describe("extrato do BTG em PDF", () => {
     expect(result.axes.find((axis) => axis.key === "saldo-2026-09-29")!.differenceCents).toBe(5000);
   });
 
+  it("le o periodo e o saldo quando o BTG imprime \"Período do\" e \"Saldo final\"", async () => {
+    // Extratos de periodos encerrados chegam com o rotulo cortado e "Saldo final".
+    const pages = btgFixturePages().map((page) => ({
+      ...page,
+      items: page.items.map((item) =>
+        item.text === "Período do extrato:"
+          ? { ...item, text: "Período do" }
+          : item.text === "Saldo atual"
+            ? { ...item, text: "Saldo final" }
+            : item
+      )
+    }));
+    const parsed = btgStatementAdapter.parse(await readTextLayer(writePdf(pages)));
+    expect(parsed.periodStart).toBe("2026-09-18");
+    expect(parsed.periodEnd).toBe("2026-10-18");
+    expect(parsed.closingBalanceCents).not.toBeNull();
+  });
+
   it("detecta o BTG e nao outro documento", async () => {
     expect(btgStatementAdapter.detect(await readTextLayer(writePdf(btgFixturePages())))).toBe(1);
     const other = await readTextLayer(

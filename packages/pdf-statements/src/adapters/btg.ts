@@ -94,7 +94,9 @@ export const btgStatementAdapter: StatementAdapter = {
     const balances: { date: string; cents: number }[] = [];
 
     const firstLines = groupIntoLines(pages[0]?.items ?? []);
-    const period = valueAfter(firstLines, "Período do extrato:");
+    // O BTG imprime o rotulo cortado ("Período do") em alguns PDFs.
+    const period =
+      valueAfter(firstLines, "Período do extrato:") ?? valueAfter(firstLines, "Período do");
     const periodMatch = period ? /^(\d{2}\/\d{2}\/\d{4}) a (\d{2}\/\d{2}\/\d{4})$/.exec(period) : null;
     const periodStart = periodMatch ? parseDateBR(periodMatch[1]!) : null;
     const periodEnd = periodMatch ? parseDateBR(periodMatch[2]!) : null;
@@ -104,7 +106,10 @@ export const btgStatementAdapter: StatementAdapter = {
         "Nao achei o periodo do extrato no PDF; sem ele as datas nao sao confiaveis."
       );
     }
-    const closing = parseAmountBR(valueAfter(firstLines, "Saldo atual") ?? "");
+    // Extratos de periodo ja encerrado trazem "Saldo final" no lugar de "Saldo atual".
+    const closing = parseAmountBR(
+      valueAfter(firstLines, "Saldo atual") ?? valueAfter(firstLines, "Saldo final") ?? ""
+    );
 
     for (const page of pages) {
       const lines = groupIntoLines(page.items);
